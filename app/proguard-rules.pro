@@ -1,0 +1,5 @@
+-keep class IPtProxy.** { *; }
+-keep class go.** { *; }
+-keep class org.torproject.jni.** { *; }
+-keep class net.freehaven.tor.control.** { *; }
+-keep class hev.htproxy.** { *; }

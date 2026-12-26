@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Netanet</string>
+    <string name="vpn_channel_name">Netanet</string>
+    <string name="vpn_channel_desc">Статус подключения Netanet</string>
+</resources>
