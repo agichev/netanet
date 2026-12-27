@@ -1,3 +1,5 @@
+![Netanet](store_screenshots/feature_graphic_1024x500.png)
+
 # Netanet
 
 Netanet is a minimalist Android VPN client powered by Tor, Lyrebird pluggable transports (WebTunnel, obfs4), and `hev-socks5-tunnel`. It fetches Tor bridge lists automatically, probes WebTunnel bridges first, falls back to the Top 100 list when needed, and verifies real end-to-end SOCKS5 exit traffic before bringing up the system VPN tunnel.
