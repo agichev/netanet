@@ -28,20 +28,25 @@ class BridgeRepository(
 ) {
     private val cacheDir = File(context.filesDir, "bridge_cache").apply { mkdirs() }
     private val webTunnelCache = File(cacheDir, "webtunnel.txt")
+    private val webTunnelBackupCache = File(cacheDir, "webtunnel_backup.txt")
     private val top100Cache = File(cacheDir, "top100.txt")
     private val metaPrefs = context.getSharedPreferences("bridge_cache_meta", Context.MODE_PRIVATE)
 
     suspend fun loadCached(): BridgeLoadResult = withContext(Dispatchers.IO) {
         val wtText = if (webTunnelCache.exists()) webTunnelCache.readText() else ""
+        val wtBackupText = if (webTunnelBackupCache.exists()) webTunnelBackupCache.readText() else ""
         val topText = if (top100Cache.exists()) top100Cache.readText() else ""
+
         val wtBridges = BridgeParser.parseList(wtText, BridgeSource.WEBTUNNEL_LIST, 0)
-        val topBridges = BridgeParser.parseList(topText, BridgeSource.TOP100_LIST, wtBridges.size)
+        val wtBackupBridges = BridgeParser.parseList(wtBackupText, BridgeSource.WEBTUNNEL_BACKUP, wtBridges.size)
+        val topBridges = BridgeParser.parseList(topText, BridgeSource.TOP100_LIST, wtBridges.size + wtBackupBridges.size)
         val ts = metaPrefs.getLong(KEY_LAST_UPDATED, 0L).takeIf { it > 0L }
 
         BridgeLoadResult(
-            bridges = wtBridges + topBridges,
+            bridges = wtBridges + wtBackupBridges + topBridges,
             meta = BridgeListsMeta(
                 webTunnelCount = wtBridges.size,
+                webTunnelBackupCount = wtBackupBridges.size,
                 top100Count = topBridges.size,
                 lastUpdatedEpochMs = ts,
                 usedCache = true
@@ -61,6 +66,12 @@ class BridgeRepository(
             jsdelivrPath = "igareck/vpn-configs-for-russia@main/TOR-BRIDGES/TOR_BRIDGES_WEBTUNNEL.txt",
             langCode = lang
         )
+        val wtBackupCandidates = buildMirrors(
+            userUrl = BACKUP_WEBTUNNEL_URL,
+            githubPath = "scriptzteam/Tor-Bridges-Collector-v2/main/bridges/webtunnel_tested.txt",
+            jsdelivrPath = "scriptzteam/Tor-Bridges-Collector-v2@main/bridges/webtunnel_tested.txt",
+            langCode = lang
+        )
         val topCandidates = buildMirrors(
             userUrl = settings.top100Url,
             githubPath = "igareck/vpn-configs-for-russia/main/TOR-BRIDGES/TOR_BRIDGES_TOP100.txt",
@@ -68,14 +79,14 @@ class BridgeRepository(
             langCode = lang
         )
 
-        onLog("Fetching WebTunnel list...")
+        onLog("Fetching primary WebTunnel list...")
         val wtParsed = fetchFirstWorkingParsed(wtCandidates, BridgeSource.WEBTUNNEL_LIST, 0, onLog)
         val wtBridges = if (wtParsed != null && wtParsed.isNotEmpty()) {
             webTunnelCache.writeText(wtParsed.joinToString("\n") { it.rawLine })
             wtParsed
         } else {
             usedCache = true
-            warnings.add("WebTunnel fetch failed, using cached list")
+            warnings.add("Primary WebTunnel fetch failed, using cached list")
             val cachedText = if (webTunnelCache.exists()) webTunnelCache.readText() else ""
             BridgeParser.parseList(cachedText, BridgeSource.WEBTUNNEL_LIST, 0)
         }
@@ -92,22 +103,36 @@ class BridgeRepository(
             BridgeParser.parseList(cachedText, BridgeSource.TOP100_LIST, wtBridges.size)
         }
 
+        onLog("Fetching backup WebTunnel mirror...")
+        val backupOffset = wtBridges.size + topBridges.size
+        val wtBackupParsed = fetchFirstWorkingParsed(wtBackupCandidates, BridgeSource.WEBTUNNEL_BACKUP, backupOffset, onLog)
+        val wtBackupBridges = if (wtBackupParsed != null && wtBackupParsed.isNotEmpty()) {
+            webTunnelBackupCache.writeText(wtBackupParsed.joinToString("\n") { it.rawLine })
+            wtBackupParsed
+        } else {
+            usedCache = true
+            warnings.add("Backup WebTunnel fetch failed, using cached list")
+            val cachedText = if (webTunnelBackupCache.exists()) webTunnelBackupCache.readText() else ""
+            BridgeParser.parseList(cachedText, BridgeSource.WEBTUNNEL_BACKUP, backupOffset)
+        }
+
         val now = System.currentTimeMillis()
-        if (wtParsed != null || topParsed != null) {
+        if (wtParsed != null || topParsed != null || wtBackupParsed != null) {
             metaPrefs.edit().putLong(KEY_LAST_UPDATED, now).apply()
         }
-        val lastUpdated = if (wtParsed != null || topParsed != null) {
+        val lastUpdated = if (wtParsed != null || topParsed != null || wtBackupParsed != null) {
             now
         } else {
             metaPrefs.getLong(KEY_LAST_UPDATED, 0L).takeIf { it > 0L }
         }
 
-        onLog("Loaded bridges: webtunnel=${wtBridges.size}, top100=${topBridges.size}")
+        onLog("Loaded bridges: wt=${wtBridges.size}, top100=${topBridges.size}, backup_wt=${wtBackupBridges.size}")
 
         BridgeLoadResult(
-            bridges = wtBridges + topBridges,
+            bridges = wtBridges + wtBackupBridges + topBridges,
             meta = BridgeListsMeta(
                 webTunnelCount = wtBridges.size,
+                webTunnelBackupCount = wtBackupBridges.size,
                 top100Count = topBridges.size,
                 lastUpdatedEpochMs = lastUpdated,
                 usedCache = usedCache
@@ -150,23 +175,18 @@ class BridgeRepository(
         val directGithack = MirrorEndpoint("raw.githack.com", rawGithack)
         val cdnJsdelivr = MirrorEndpoint("cdn.jsdelivr.net", jsdelivr)
 
-        // Prioritize region-appropriate censorship-bypass proxies
         val ordered = when (langCode) {
-            // Russia & Belarus: Yandex Translate works even under strict whitelists
             "ru", "be" -> listOf(
                 directGithack, directRaw, yandexRu, yandexCom, cdnJsdelivr, googleGoog, googleWeb
             )
-            // China: jsDelivr & Yandex tend to stay reachable where Google is blocked
             "zh" -> listOf(
                 cdnJsdelivr, directGithack, directRaw, yandexCom, yandexRu, googleGoog, googleWeb
             )
-            // Iran, MENA, Turkey, Ukraine, LatAm, Myanmar, Vietnam, Global
             else -> listOf(
                 directGithack, directRaw, cdnJsdelivr, googleGoog, googleWeb, yandexCom, yandexRu
             )
         }
 
-        // Deduplicate by URL preserving priority order
         val seen = HashSet<String>()
         return ordered.filter { seen.add(it.url) }
     }
@@ -230,6 +250,8 @@ class BridgeRepository(
 
     companion object {
         private const val KEY_LAST_UPDATED = "last_updated_epoch_ms"
+        const val BACKUP_WEBTUNNEL_URL =
+            "https://raw.githubusercontent.com/scriptzteam/Tor-Bridges-Collector-v2/refs/heads/main/bridges/webtunnel_tested.txt"
         private val GITHUB_BLOB_REGEX =
             Regex("^https://github\\.com/([^/]+)/([^/]+)/blob/([^/]+)/(.+)$")
     }

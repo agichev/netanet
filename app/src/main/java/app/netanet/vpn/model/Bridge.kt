@@ -10,6 +10,7 @@ enum class BridgeType(val label: String, val torTransport: String?) {
 
 enum class BridgeSource(val label: String) {
     WEBTUNNEL_LIST("WebTunnel"),
+    WEBTUNNEL_BACKUP("WebTunnel Backup"),
     TOP100_LIST("Top 100")
 }
 
@@ -63,6 +64,7 @@ enum class VpnPhase {
 
 data class BridgeListsMeta(
     val webTunnelCount: Int = 0,
+    val webTunnelBackupCount: Int = 0,
     val top100Count: Int = 0,
     val lastUpdatedEpochMs: Long? = null,
     val usedCache: Boolean = false

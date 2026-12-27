@@ -282,27 +282,27 @@ private fun PurposeStep(
                 contentDescription = lang.nativeName,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
-                    .size(296.dp)
+                    .size(268.dp)
             )
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             Text(
                 text = lang.purposeTitle,
                 fontFamily = OutfitFont,
-                fontSize = 24.sp,
+                fontSize = 23.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = (-0.3).sp,
                 color = Color.White,
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             Text(
                 text = lang.purposeBody,
-                fontSize = 15.sp,
-                lineHeight = 23.sp,
+                fontSize = 14.5.sp,
+                lineHeight = 22.sp,
                 color = Color.White.copy(alpha = 0.68f),
                 textAlign = TextAlign.Center
             )

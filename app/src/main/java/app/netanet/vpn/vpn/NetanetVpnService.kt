@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.net.VpnService
 import android.os.Build
@@ -13,6 +14,7 @@ import androidx.core.app.NotificationCompat
 import app.netanet.vpn.MainActivity
 import app.netanet.vpn.NetanetApp
 import app.netanet.vpn.R
+import app.netanet.vpn.data.RussianApps
 import app.netanet.vpn.model.TrafficStats
 import hev.htproxy.TProxyService
 import kotlinx.coroutines.CoroutineScope
@@ -85,6 +87,20 @@ class NetanetVpnService : VpnService() {
             }
 
             builder.addDisallowedApplication(packageName)
+
+            var bypassedCount = 0
+            for (pkg in RussianApps.packages) {
+                try {
+                    builder.addDisallowedApplication(pkg)
+                    bypassedCount++
+                } catch (_: PackageManager.NameNotFoundException) {
+                    // App not installed on this device
+                } catch (_: Exception) {
+                }
+            }
+            if (bypassedCount > 0) {
+                VpnOrchestrator.appendLog("Split-tunnel: bypassed $bypassedCount local apps")
+            }
 
             val pfd = builder.establish()
                 ?: throw IllegalStateException("VpnService.Builder.establish() returned null")

@@ -174,62 +174,92 @@ object VpnOrchestrator {
 
                     val webTunnels = _bridges.value.filter { it.source == BridgeSource.WEBTUNNEL_LIST }
                     val top100 = _bridges.value.filter { it.source == BridgeSource.TOP100_LIST }
+                    val backupWebTunnels = _bridges.value.filter { it.source == BridgeSource.WEBTUNNEL_BACKUP }
 
                     val torTimeoutSec = (settings.torAttemptTimeoutSec + (attemptPass - 1) * 10).coerceAtMost(65)
                     val probeTimeoutMs = (settings.probeTimeoutMs + (attemptPass - 1) * 800).coerceAtMost(6000)
 
-                    // Stage 1: ALL WebTunnel bridges first
+                    // Stage 1: Primary WebTunnel list (ALL tested first)
                     if (webTunnels.isNotEmpty()) {
-                        appendLog("Stage 1/2: Probing all WebTunnel bridges (${webTunnels.size})")
+                        appendLog("Stage 1/3: Probing primary WebTunnel (${webTunnels.size})")
                         val wtCandidates = probePhase(
                             phase = VpnPhase.TESTING_WEBTUNNEL,
                             list = webTunnels,
                             timeoutMs = probeTimeoutMs,
                             concurrency = 6,
                             startPct = 10,
-                            endPct = 26
+                            endPct = 22
                         )
 
                         if (wtCandidates.isNotEmpty()) {
-                            appendLog("WebTunnel reachable: ${wtCandidates.size}/${webTunnels.size}")
-                            val stepBudget = (52 - 26) / wtCandidates.size.coerceAtLeast(1)
+                            appendLog("Primary WebTunnel reachable: ${wtCandidates.size}/${webTunnels.size}")
+                            val stepBudget = (38 - 22) / wtCandidates.size.coerceAtLeast(1)
                             for ((idx, candidate) in wtCandidates.withIndex()) {
                                 if (!isActive) return@launch
-                                advanceProgress(26 + idx * stepBudget, cap = 94)
+                                advanceProgress(22 + idx * stepBudget, cap = 94)
                                 if (attemptTorAndTunnel(candidate, torTimeoutSec)) {
                                     return@launch
                                 }
                                 advanceProgress(monotonicProgress.get() + 2, cap = 94)
                             }
-                            appendLog("WebTunnel stage exhausted, falling back to Top 100")
+                            appendLog("Primary WebTunnel exhausted, falling back to Top 100")
                         } else {
-                            appendLog("No WebTunnel bridges reachable, falling back to Top 100")
-                            advanceProgress(28, cap = 94)
+                            appendLog("No primary WebTunnel reachable, falling back to Top 100")
+                            advanceProgress(24, cap = 94)
                         }
                     }
 
-                    // Stage 2: ALL Top 100 bridges
+                    // Stage 2: Top 100 list
                     if (top100.isNotEmpty()) {
-                        appendLog("Stage 2/2: Probing all Top 100 bridges (${top100.size})")
+                        appendLog("Stage 2/3: Probing Top 100 (${top100.size})")
                         val topCandidates = probePhase(
                             phase = VpnPhase.TESTING_TOP100,
                             list = top100,
                             timeoutMs = probeTimeoutMs,
                             concurrency = 10,
-                            startPct = 52,
-                            endPct = 70
+                            startPct = 38,
+                            endPct = 52
                         )
 
                         val pool = if (topCandidates.isNotEmpty()) topCandidates else top100.take(10)
                         appendLog("Top 100 candidates ready: ${pool.size}")
-                        val stepBudget = (92 - 70) / pool.size.coerceAtLeast(1)
+                        val stepBudget = (72 - 52) / pool.size.coerceAtLeast(1)
                         for ((idx, candidate) in pool.withIndex()) {
                             if (!isActive) return@launch
-                            advanceProgress(70 + idx * stepBudget.coerceAtLeast(1), cap = 94)
+                            advanceProgress(52 + idx * stepBudget.coerceAtLeast(1), cap = 94)
                             if (attemptTorAndTunnel(candidate, torTimeoutSec)) {
                                 return@launch
                             }
                             advanceProgress(monotonicProgress.get() + 1, cap = 94)
+                        }
+                    }
+
+                    // Stage 3: Backup WebTunnel mirror (scriptzteam webtunnel_tested.txt)
+                    if (backupWebTunnels.isNotEmpty()) {
+                        appendLog("Stage 3/3: Probing backup WebTunnel mirror (${backupWebTunnels.size})")
+                        val backupCandidates = probePhase(
+                            phase = VpnPhase.TESTING_WEBTUNNEL,
+                            list = backupWebTunnels,
+                            timeoutMs = probeTimeoutMs,
+                            concurrency = 10,
+                            startPct = 72,
+                            endPct = 82
+                        )
+
+                        if (backupCandidates.isNotEmpty()) {
+                            appendLog("Backup WebTunnel reachable: ${backupCandidates.size}/${backupWebTunnels.size}")
+                            val limited = backupCandidates.take(20)
+                            val stepBudget = (93 - 82) / limited.size.coerceAtLeast(1)
+                            for ((idx, candidate) in limited.withIndex()) {
+                                if (!isActive) return@launch
+                                advanceProgress(82 + idx * stepBudget.coerceAtLeast(1), cap = 94)
+                                if (attemptTorAndTunnel(candidate, torTimeoutSec)) {
+                                    return@launch
+                                }
+                                advanceProgress(monotonicProgress.get() + 1, cap = 94)
+                            }
+                        } else {
+                            appendLog("No backup WebTunnel bridges reachable")
                         }
                     }
 
@@ -288,7 +318,11 @@ object VpnOrchestrator {
                 val done = counter.incrementAndGet()
                 val pct = startPct + ((endPct - startPct) * done / total.coerceAtLeast(1))
                 advanceProgress(pct, cap = 94)
-                val tag = if (b.source == BridgeSource.WEBTUNNEL_LIST) "WT" else "TOP"
+                val tag = when (b.source) {
+                    BridgeSource.WEBTUNNEL_LIST -> "WT"
+                    BridgeSource.WEBTUNNEL_BACKUP -> "BWT"
+                    BridgeSource.TOP100_LIST -> "TOP"
+                }
                 if (res.reachable) {
                     appendLog("OK [$tag $done/$total] ${b.displayEndpoint} ${res.latencyMs ?: 0}ms")
                 } else {
