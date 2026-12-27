@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://agichev.github.io/netanet/sitemap.xml
+Sitemap: https://netanet.org/sitemap.xml
