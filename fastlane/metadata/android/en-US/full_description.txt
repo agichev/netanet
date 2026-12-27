@@ -1,0 +1,12 @@
+Netanet is a minimalist, borderless Android VPN client built on Tor, Lyrebird pluggable transports (WebTunnel, obfs4), and hev-socks5-tunnel (compiled from source).
+
+Features:
+- Automatic bridge loading from three sources: primary WebTunnel list, Top 100 list, and backup WebTunnel collector mirror.
+- Region-aware mirror and translation-proxy fallback (jsDelivr, Yandex Translate, Google Translate) with on-device HTML parsing when direct GitHub access is blocked.
+- Two-stage real verification: reachability probing followed by Tor bootstrap monitoring and an end-to-end SOCKS5 domain-resolution HTTP check before reporting connected.
+- Full-device VPN tunnel with mapped DNS (mapdns) to prevent DNS leaks.
+- Built-in split tunneling for local Russian banking, government, marketplace, delivery, media, and telecom apps without requiring QUERY_ALL_PACKAGES.
+- Live English session telemetry and scrolling connection logs on the main screen.
+- First-run onboarding in 11 languages (en, ru, fa, zh, tr, ar, uk, be, es, my, vi) with RTL support and region-specific context.
+
+All traffic routing happens locally on the device. No accounts, no tracking, no analytics.

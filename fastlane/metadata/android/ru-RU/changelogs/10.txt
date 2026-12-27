@@ -1,0 +1,3 @@
+- Сборка hev-socks5-tunnel 2.21.0 напрямую из исходников (git submodule + NDK), убран готовый AAR.
+- Отключён DependencyInfoBlock для совместимости с F-Droid.
+- Добавлены метаданные Fastlane, иконки, скриншоты и черновик рецепта F-Droid.

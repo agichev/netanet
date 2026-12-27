@@ -16,21 +16,41 @@ val keystoreProps = Properties().apply {
 android {
     namespace = "app.netanet.vpn"
     compileSdk = 35
+    ndkVersion = "27.3.13750724"
 
     defaultConfig {
         applicationId = "app.netanet.vpn"
         minSdk = 24
         targetSdk = 35
-        versionCode = 9
-        versionName = "1.6.0"
+        versionCode = 10
+        versionName = "1.7.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
         }
 
+        externalNativeBuild {
+            ndkBuild {
+                targets += listOf("hev-socks5-tunnel")
+                arguments += listOf("APP_PLATFORM=android-24")
+            }
+        }
+
         vectorDrawables {
             useSupportLibrary = true
         }
+    }
+
+    externalNativeBuild {
+        ndkBuild {
+            path = file("src/main/jni/hev-socks5-tunnel/Android.mk")
+        }
+    }
+
+    // Disable Google's encrypted DependencyInfoBlock for F-Droid and reproducible builds
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     signingConfigs {
@@ -114,7 +134,4 @@ dependencies {
 
     // Pluggable transports: Lyrebird (obfs4, webtunnel, meek_lite) & Snowflake
     implementation("com.netzarchitekten:IPtProxy:5.10.0")
-
-    // Official hev-socks5-tunnel 2.21.0 AAR (includes HevMappedDNS fixes)
-    implementation(files("libs/hev-socks5-tunnel.aar"))
 }

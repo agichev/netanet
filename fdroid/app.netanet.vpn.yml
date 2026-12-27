@@ -1,0 +1,27 @@
+Categories:
+  - Connectivity
+  - Security
+License: GPL-3.0-only
+SourceCode: https://github.com/agichev/netanet
+IssueTracker: https://github.com/agichev/netanet/issues
+Changelog: https://github.com/agichev/netanet/releases
+
+AutoName: Netanet
+
+RepoType: git
+Repo: https://github.com/agichev/netanet.git
+
+Builds:
+  - versionName: 1.7.0
+    versionCode: 10
+    commit: v1.7.0
+    subdir: app
+    submodules: true
+    gradle:
+      - yes
+    ndk: 27.3.13750724
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.7.0
+CurrentVersionCode: 10

@@ -45,10 +45,15 @@ Telegram: https://t.me/netanetbaza
 
 Prerequisites:
 - JDK 17 or 21
-- Android SDK with platform 35 (`android-35`)
+- Android SDK with platform 35 (`android-35`) and NDK `27.3.13750724`
 - Gradle 8.11.1+
 
-1. Create `local.properties` in the repository root pointing to your Android SDK:
+1. Clone with submodules (required for `hev-socks5-tunnel` source build):
+   ```bash
+   git clone --recursive https://github.com/agichev/netanet.git
+   cd netanet
+   ```
+2. Create `local.properties` in the repository root pointing to your Android SDK:
    ```properties
    sdk.dir=/path/to/Android/Sdk
    ```
@@ -70,5 +75,5 @@ Prerequisites:
 
 - `info.guardianproject:tor-android` (0.4.8.22) — Tor daemon and `jtorctl` control client
 - `com.netzarchitekten:IPtProxy` (5.10.0) — Lyrebird (`webtunnel`, `obfs4`, `meek_lite`) and Snowflake transports
-- `hev-socks5-tunnel` (2.21.0, `app/libs/hev-socks5-tunnel.aar`) — TUN-to-SOCKS5 engine with `mapdns`
+- `hev-socks5-tunnel` (2.21.0, git submodule at `app/src/main/jni/hev-socks5-tunnel`) — TUN-to-SOCKS5 engine with `mapdns`, built from source via NDK
 - Outfit font (`app/src/main/res/font/outfit_semibold.ttf`) — SIL Open Font License

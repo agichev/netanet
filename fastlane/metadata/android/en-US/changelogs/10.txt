@@ -1,0 +1,3 @@
+- Build hev-socks5-tunnel 2.21.0 directly from source via git submodule and NDK (removed prebuilt AAR).
+- Disable APK/Bundle DependencyInfoBlock for F-Droid compatibility.
+- Add Fastlane metadata, icons, screenshots, and F-Droid recipe draft.
