@@ -2,9 +2,35 @@
 
 # Netanet
 
-Netanet is a minimalist Android VPN client powered by Tor, Lyrebird pluggable transports (WebTunnel, obfs4), and `hev-socks5-tunnel`. It fetches Tor bridge lists automatically, probes WebTunnel bridges first, falls back to the Top 100 list when needed, and verifies real end-to-end SOCKS5 exit traffic before bringing up the system VPN tunnel.
+Netanet is a minimalist Android VPN client powered by Tor, Lyrebird pluggable transports (WebTunnel, obfs4), and `hev-socks5-tunnel`. It fetches Tor bridge lists automatically, probes WebTunnel bridges first, falls back to the Top 100 and backup WebTunnel collector lists when needed, and verifies real end-to-end SOCKS5 exit traffic before bringing up the system VPN tunnel.
 
 Telegram: https://t.me/netanetbaza
+
+## Screenshots
+
+| Connected | Live Logs | Telemetry |
+| :---: | :---: | :---: |
+| <img src="store_screenshots/01_connect.png" width="240" alt="Connected screen"> | <img src="store_screenshots/02_live_logs.png" width="240" alt="Connecting logs"> | <img src="store_screenshots/03_telemetry.png" width="240" alt="Live telemetry"> |
+
+| Languages | Regional Onboarding (RU) | Regional Onboarding (FA / RTL) |
+| :---: | :---: | :---: |
+| <img src="store_screenshots/04_languages.png" width="240" alt="Language picker"> | <img src="store_screenshots/05_regional_ru.png" width="240" alt="Russian onboarding"> | <img src="store_screenshots/06_regional_fa.png" width="240" alt="Persian RTL onboarding"> |
+
+## Installation
+
+### Direct Download
+
+Download the latest signed APK from [GitHub Releases](https://github.com/agichev/netanet/releases/latest) and verify its SHA-256 checksum listed in the release notes.
+
+### Obtainium (Automatic Updates)
+
+1. Install [Obtainium](https://github.com/ImranR98/Obtainium) on your Android device.
+2. Open Obtainium and tap **Add App**.
+3. Paste the repository URL:
+   ```
+   https://github.com/agichev/netanet
+   ```
+4. Tap **Add**. Obtainium will track GitHub Releases and notify you when new signed APKs are published.
 
 ## Features
 
@@ -22,13 +48,15 @@ Telegram: https://t.me/netanetbaza
   - Live Tor bootstrap monitoring followed by an actual SOCKS5 `ATYP=DOMAIN` HTTP check before marking the session as connected
 - Full-device VPN tunnel via `VpnService` and `hev-socks5-tunnel` 2.21.0 with `mapdns` (`172.19.0.2` -> `198.18.0.0/15`) so DNS resolution stays inside Tor
 - Self-exclusion (`addDisallowedApplication`) and built-in Russian app split tunneling (`RussianApps.kt`) so local banking, government, marketplace, delivery, media, and telecom apps bypass the tunnel without requiring `QUERY_ALL_PACKAGES`
-- Live session telemetry and English connection log stream on the main screen (stage percentages while connecting, wall-clock timestamps after connection)
+- Live session telemetry and English connection log stream on the main screen (app version header and stage percentages while connecting, wall-clock timestamps after connection)
+- Cancel a pending connection by tapping the percentage indicator; disconnect an active session by tapping the Disconnect label
 - First-run onboarding with 11 languages (`en`, `ru`, `fa`, `zh`, `tr`, `ar`, `uk`, `be`, `es`, `my`, `vi`), RTL support (`fa`, `ar`), and system locale recommendation
 
 ## Architecture
 
 - `app/src/main/java/app/netanet/vpn/data/BridgeParser.kt` — Parses plaintext and HTML-wrapped bridge lists into typed bridge entries (`WEBTUNNEL`, `OBFS4`, `MEEK_LITE`, `SNOWFLAKE`, `VANILLA`).
 - `app/src/main/java/app/netanet/vpn/data/BridgeRepository.kt` — Region-aware mirror fetching, HTML extraction, and local caching.
+- `app/src/main/java/app/netanet/vpn/data/RussianApps.kt` — Curated package list bypassed from the VPN tunnel.
 - `app/src/main/java/app/netanet/vpn/net/BridgeTester.kt` — Parallel reachability probing with latency measurement.
 - `app/src/main/java/app/netanet/vpn/net/SocksProbe.kt` — Raw SOCKS5 (`ATYP=DOMAIN`) verifier confirming remote DNS resolution and exit HTTP reachability.
 - `app/src/main/java/app/netanet/vpn/vpn/TorEngine.kt` — Manages `IPtProxy` pluggable transports and `TorService` lifecycle, dynamic bridge switching via `TorControlConnection`, and bootstrap tracking.
@@ -57,7 +85,7 @@ Prerequisites:
    ```properties
    sdk.dir=/path/to/Android/Sdk
    ```
-2. Optional release signing: create `keystore.properties` in the repository root:
+3. Optional release signing: create `keystore.properties` in the repository root:
    ```properties
    storeFile=netanet-release.jks
    storePassword=YOUR_STORE_PASSWORD
@@ -65,7 +93,7 @@ Prerequisites:
    keyPassword=YOUR_KEY_PASSWORD
    ```
    If `keystore.properties` is absent, release builds fall back to the debug signing config.
-3. Build the APK:
+4. Build the APK:
    ```bash
    gradle assembleRelease
    ```

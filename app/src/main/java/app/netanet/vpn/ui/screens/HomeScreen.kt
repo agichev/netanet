@@ -207,7 +207,7 @@ fun HomeScreen(
                 )
             }
 
-            // While connecting: quiet percentage only (non-disconnectable by accidental tap)
+            // While connecting: tapping the live percentage cancels and disconnects
             AnimatedVisibility(
                 visible = isConnecting,
                 enter = fadeIn(tween(260)),
@@ -220,7 +220,16 @@ fun HomeScreen(
                     fontWeight = FontWeight.Medium,
                     letterSpacing = (-1.2).sp,
                     color = Color.White.copy(alpha = 0.92f),
-                    modifier = Modifier.padding(top = 18.dp, bottom = 16.dp)
+                    modifier = Modifier
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onDisconnect()
+                            }
+                        )
+                        .padding(top = 18.dp, bottom = 16.dp, start = 28.dp, end = 28.dp)
                 )
             }
 

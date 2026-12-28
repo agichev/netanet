@@ -23,10 +23,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -214,8 +217,8 @@ private fun LanguageStep(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 26.dp)
-                .height(54.dp)
+                .padding(bottom = 20.dp)
+                .heightIn(min = 52.dp)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -224,14 +227,18 @@ private fun LanguageStep(
             shape = RoundedCornerShape(999.dp),
             color = Color.White
         ) {
-            Box(contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+                contentAlignment = Alignment.Center
+            ) {
                 Text(
                     text = continueLabel,
                     fontFamily = OutfitFont,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = (-0.1).sp,
-                    color = Color.Black
+                    color = Color.Black,
+                    textAlign = TextAlign.Center
                 )
             }
         }
@@ -274,46 +281,76 @@ private fun PurposeStep(
                 )
             )
 
-            Spacer(modifier = Modifier.weight(0.55f))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // Larger minimalist hand-drawn white-on-black cultural symbol (borderless, blended into #000000)
-            Image(
-                painter = painterResource(id = lang.symbolRes),
-                contentDescription = lang.nativeName,
-                contentScale = ContentScale.Fit,
+            // Scrollable middle section guarantees the "Got it" button stays pinned and visible
+            // on small screens and large system font/display scales.
+            Box(
                 modifier = Modifier
-                    .size(268.dp)
-            )
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                0.04f to Color.Black,
+                                0.94f to Color.Black,
+                                1f to Color.Transparent
+                            ),
+                            blendMode = BlendMode.DstIn
+                        )
+                    }
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Image(
+                        painter = painterResource(id = lang.symbolRes),
+                        contentDescription = lang.nativeName,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxWidth(0.72f)
+                            .heightIn(min = 120.dp, max = 256.dp)
+                    )
 
-            Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(18.dp))
 
-            Text(
-                text = lang.purposeTitle,
-                fontFamily = OutfitFont,
-                fontSize = 23.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = (-0.3).sp,
-                color = Color.White,
-                textAlign = TextAlign.Center
-            )
+                    Text(
+                        text = lang.purposeTitle,
+                        fontFamily = OutfitFont,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = (-0.3).sp,
+                        color = Color.White,
+                        textAlign = TextAlign.Center
+                    )
 
-            Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
-            Text(
-                text = lang.purposeBody,
-                fontSize = 14.5.sp,
-                lineHeight = 22.sp,
-                color = Color.White.copy(alpha = 0.68f),
-                textAlign = TextAlign.Center
-            )
+                    Text(
+                        text = lang.purposeBody,
+                        fontSize = 14.5.sp,
+                        lineHeight = 22.sp,
+                        color = Color.White.copy(alpha = 0.68f),
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
 
-            Spacer(modifier = Modifier.weight(0.85f))
+            Spacer(modifier = Modifier.height(14.dp))
 
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 26.dp)
-                    .height(54.dp)
+                    .padding(bottom = 20.dp)
+                    .heightIn(min = 52.dp)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -322,14 +359,18 @@ private fun PurposeStep(
                 shape = RoundedCornerShape(999.dp),
                 color = Color.White
             ) {
-                Box(contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(
                         text = lang.understoodLabel,
                         fontFamily = OutfitFont,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = (-0.1).sp,
-                        color = Color.Black
+                        color = Color.Black,
+                        textAlign = TextAlign.Center
                     )
                 }
             }

@@ -1,6 +1,7 @@
 package app.netanet.vpn.vpn
 
 import android.content.Context
+import app.netanet.vpn.BuildConfig
 import app.netanet.vpn.data.AppSettings
 import app.netanet.vpn.data.BridgeRepository
 import app.netanet.vpn.model.Bridge
@@ -140,6 +141,7 @@ object VpnOrchestrator {
 
                 setBusyState(VpnPhase.FETCHING_BRIDGES, "Connecting")
                 advanceProgress(3, cap = 95)
+                appendLog("Netanet v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
                 appendLog("Initializing connection pipeline")
 
                 startMonotonicHeartbeat()
