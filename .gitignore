@@ -18,3 +18,5 @@ captures/
 Thumbs.db
 icon_preview.png
 website/
+cli/target/
+wintun.dll

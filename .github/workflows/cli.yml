@@ -1,0 +1,108 @@
+name: Netanet CLI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cli/**"
+      - ".github/workflows/cli.yml"
+  pull_request:
+    paths:
+      - "cli/**"
+      - ".github/workflows/cli.yml"
+  workflow_dispatch:
+
+jobs:
+  test-and-build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x86_64
+            os: ubuntu-latest
+            artifact: netanet-linux-x86_64
+            bin: cli/target/release/netanet
+          - name: Windows x86_64
+            os: windows-latest
+            artifact: netanet-windows-x86_64.exe
+            bin: cli/target/release/netanet.exe
+
+    defaults:
+      run:
+        working-directory: cli
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: cli -> target
+
+      - name: Run unit tests
+        run: cargo test --locked --verbose
+
+      - name: Build release binary
+        run: cargo build --release
+
+      - name: Smoke test CLI (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          ./target/release/netanet version
+          ./target/release/netanet doctor
+          ./target/release/netanet config show
+          ./target/release/netanet autostart enable --mode user --socks-only
+          ./target/release/netanet autostart status
+          ./target/release/netanet autostart disable
+          sudo ./target/release/netanet autostart enable --mode system --socks-only
+          sudo ./target/release/netanet autostart status
+          sudo ./target/release/netanet autostart disable
+          ./target/release/netanet bridges refresh --lang ru
+          ./target/release/netanet bridges probe --limit 6
+          ./target/release/netanet setup --skip-wintun
+          ./target/release/netanet doctor
+          ./target/release/netanet connect --daemon --socks-only --socks-port 9155
+          CONNECTED=0
+          for i in $(seq 1 40); do
+            sleep 2
+            PHASE=$(./target/release/netanet status --json | python3 -c "import sys,json; print(json.load(sys.stdin)['phase'])" || true)
+            PCT=$(./target/release/netanet status --json | python3 -c "import sys,json; print(json.load(sys.stdin)['progress_percent'])" || true)
+            echo "[$((i*2))s] phase=$PHASE pct=$PCT%"
+            if [ "$PHASE" = "connected" ]; then CONNECTED=1; break; fi
+            if [ "$PHASE" = "error" ] || [ "$PHASE" = "disconnected" ]; then break; fi
+          done
+          ./target/release/netanet status
+          ./target/release/netanet logs -n 30
+          if [ "$CONNECTED" = "1" ]; then
+            curl -sS --max-time 25 --socks5-hostname 127.0.0.1:9155 https://check.torproject.org/api/ip
+            echo ""
+          fi
+          ./target/release/netanet disconnect
+          sleep 2
+          ./target/release/netanet status
+          test "$CONNECTED" = "1"
+
+      - name: Smoke test CLI (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./target/release/netanet.exe version
+          ./target/release/netanet.exe doctor
+          ./target/release/netanet.exe config show
+          ./target/release/netanet.exe autostart enable --mode user --socks-only
+          ./target/release/netanet.exe autostart status
+          ./target/release/netanet.exe autostart disable
+          ./target/release/netanet.exe bridges refresh --lang ru
+          ./target/release/netanet.exe bridges probe --limit 5
+          ./target/release/netanet.exe setup
+          ./target/release/netanet.exe doctor
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.bin }}
