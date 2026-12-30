@@ -4,11 +4,11 @@ on:
   push:
     branches: [main]
     paths:
-      - "cli/**"
+      - "desktop/**"
       - ".github/workflows/cli.yml"
   pull_request:
     paths:
-      - "cli/**"
+      - "desktop/**"
       - ".github/workflows/cli.yml"
   workflow_dispatch:
 
@@ -23,15 +23,15 @@ jobs:
           - name: Linux x86_64
             os: ubuntu-latest
             artifact: netanet-linux-x86_64
-            bin: cli/target/release/netanet
+            bin: desktop/target/release/netanet
           - name: Windows x86_64
             os: windows-latest
             artifact: netanet-windows-x86_64.exe
-            bin: cli/target/release/netanet.exe
+            bin: desktop/target/release/netanet.exe
 
     defaults:
       run:
-        working-directory: cli
+        working-directory: desktop
 
     steps:
       - uses: actions/checkout@v4
@@ -40,7 +40,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: cli -> target
+          workspaces: desktop -> target
 
       - name: Run unit tests
         run: cargo test --locked --verbose

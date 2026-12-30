@@ -22,15 +22,17 @@ Command-line desktop client for Netanet (`netanet` / `netanet.exe`) built in Rus
 Requires Rust 1.90+ (MSVC on Windows, GCC/musl toolchain on Linux).
 
 ```bash
-cd cli
+cd desktop
 cargo build --release
 ```
 
 Output:
-- Windows: `cli/target/release/netanet.exe`
-- Linux: `cli/target/release/netanet`
+- Windows: `desktop/target/release/netanet.exe`
+- Linux: `desktop/target/release/netanet`
 
 ## Usage
+
+Run `netanet` with no arguments (or double-click `netanet.exe`) to open the interactive console with menu actions, live status, clickable community links, and command help. Direct subcommands are also supported:
 
 ```bash
 # Check environment, privileges, and installed binaries
