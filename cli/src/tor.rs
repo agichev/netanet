@@ -253,6 +253,17 @@ impl TorEngine {
             cmd.creation_flags(CREATE_NO_WINDOW);
         }
 
+        #[cfg(target_os = "linux")]
+        if let Some(tor_dir) = self.bins.tor_exe.parent() {
+            let mut ld = tor_dir.to_string_lossy().to_string();
+            if let Ok(existing) = std::env::var("LD_LIBRARY_PATH")
+                && !existing.is_empty()
+            {
+                ld = format!("{ld}:{existing}");
+            }
+            cmd.env("LD_LIBRARY_PATH", ld);
+        }
+
         let mut child = cmd
             .spawn()
             .with_context(|| format!("Failed to launch {}", self.bins.tor_exe.display()))?;

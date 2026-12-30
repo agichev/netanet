@@ -154,14 +154,20 @@ where
 
     #[cfg(unix)]
     {
-        for name in ["tor", "lyrebird", "obfs4proxy", "snowflake-client"] {
-            if let Some(p) = find_file_recursive(&target_dir, name, 4) {
-                use std::os::unix::fs::PermissionsExt;
-                if let Ok(meta) = fs::metadata(&p) {
-                    let mut perms = meta.permissions();
-                    perms.set_mode(0o755);
-                    let _ = fs::set_permissions(&p, perms);
-                }
+        use std::os::unix::fs::PermissionsExt;
+        for rel in [
+            "tor/tor",
+            "tor/pluggable_transports/lyrebird",
+            "tor/pluggable_transports/obfs4proxy",
+            "tor/pluggable_transports/snowflake-client",
+        ] {
+            let p = target_dir.join(rel);
+            if p.is_file()
+                && let Ok(meta) = fs::metadata(&p)
+            {
+                let mut perms = meta.permissions();
+                perms.set_mode(0o755);
+                let _ = fs::set_permissions(&p, perms);
             }
         }
     }
@@ -347,6 +353,10 @@ fn find_tor(paths: &AppPaths, cfg: &AppConfig) -> Option<PathBuf> {
         }
     }
     let bundle_dir = paths.engine_dir.join("tor-bundle");
+    let explicit = bundle_dir.join("tor").join(exe_name);
+    if explicit.is_file() {
+        return Some(explicit);
+    }
     if let Some(p) = find_file_recursive(&bundle_dir, exe_name, 4) {
         return Some(p);
     }
@@ -393,6 +403,12 @@ fn find_pt(paths: &AppPaths, cfg: &AppConfig, tor_exe: Option<&Path>) -> Option<
         }
     }
     let bundle_dir = paths.engine_dir.join("tor-bundle");
+    for name in names {
+        let explicit = bundle_dir.join("tor").join("pluggable_transports").join(name);
+        if explicit.is_file() {
+            return Some(explicit);
+        }
+    }
     for name in names {
         if let Some(p) = find_file_recursive(&bundle_dir, name, 4) {
             return Some(p);
@@ -500,16 +516,23 @@ fn find_file_recursive(root: &Path, filename: &str, max_depth: usize) -> Option<
     let entries = fs::read_dir(root).ok()?;
     for entry in entries.flatten() {
         let p = entry.path();
-        if p.is_file()
+        if p.is_dir() {
+            // Skip Tor Expert Bundle's `debug/` symbol directory
+            if p.file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.eq_ignore_ascii_case("debug"))
+            {
+                continue;
+            }
+            if let Some(found) = find_file_recursive(&p, filename, max_depth - 1) {
+                return Some(found);
+            }
+        } else if p.is_file()
             && p.file_name()
                 .and_then(|n| n.to_str())
                 .is_some_and(|n| n.eq_ignore_ascii_case(filename))
         {
             return Some(p);
-        } else if p.is_dir()
-            && let Some(found) = find_file_recursive(&p, filename, max_depth - 1)
-        {
-            return Some(found);
         }
     }
     None
