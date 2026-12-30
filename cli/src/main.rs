@@ -8,6 +8,7 @@ mod paths;
 mod platform;
 mod repository;
 mod setup;
+mod shell;
 mod socks_probe;
 mod tester;
 mod tor;
@@ -195,8 +196,7 @@ async fn main() -> Result<()> {
 
     match cli.command {
         None => {
-            show_status(&paths, false).await?;
-            println!("\nUse `netanet connect` to start, or `netanet --help` for all commands.");
+            shell::run_interactive_shell(&paths).await?;
         }
         Some(Commands::Version) => {
             println!(
