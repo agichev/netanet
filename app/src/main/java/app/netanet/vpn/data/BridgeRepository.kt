@@ -223,33 +223,68 @@ class BridgeRepository(
     }
 
     private fun httpGet(urlString: String): String? {
-        var conn: HttpURLConnection? = null
-        return try {
-            conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 9000
-                readTimeout = 13000
-                instanceFollowRedirects = true
-                requestMethod = "GET"
-                setRequestProperty(
-                    "User-Agent",
-                    "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36"
-                )
-                setRequestProperty("Accept", "text/html,text/plain,*/*")
-                setRequestProperty("Cache-Control", "no-cache")
+        var currentUrl = urlString
+        var redirects = 0
+        while (redirects <= MAX_REDIRECTS) {
+            val parsed = URL(currentUrl)
+            if (!parsed.protocol.equals("https", ignoreCase = true)) {
+                throw SecurityException("Non-HTTPS URL blocked")
             }
-            val code = conn.responseCode
-            if (code in 200..299) {
-                conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            } else {
+            if (BridgeParser.isPrivateOrLoopbackHost(parsed.host)) {
+                throw SecurityException("Private/loopback host blocked")
+            }
+
+            var conn: HttpURLConnection? = null
+            try {
+                conn = (parsed.openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 9000
+                    readTimeout = 13000
+                    instanceFollowRedirects = false
+                    requestMethod = "GET"
+                    setRequestProperty(
+                        "User-Agent",
+                        "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36"
+                    )
+                    setRequestProperty("Accept", "text/html,text/plain,*/*")
+                    setRequestProperty("Cache-Control", "no-cache")
+                }
+                val code = conn.responseCode
+                if (code in 300..399) {
+                    val loc = conn.getHeaderField("Location") ?: throw IllegalStateException("Redirect without Location")
+                    currentUrl = URL(parsed, loc).toString()
+                    redirects++
+                    continue
+                }
+                if (code in 200..299) {
+                    return readBoundedUtf8(conn.inputStream, MAX_RESPONSE_BYTES)
+                }
                 throw IllegalStateException("HTTP $code")
+            } finally {
+                conn?.disconnect()
             }
-        } finally {
-            conn?.disconnect()
         }
+        throw IllegalStateException("Too many redirects")
+    }
+
+    private fun readBoundedUtf8(stream: java.io.InputStream, maxBytes: Int): String {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        var total = 0
+        stream.use { inp ->
+            while (total < maxBytes) {
+                val read = inp.read(buf, 0, minOf(buf.size, maxBytes - total))
+                if (read < 0) break
+                out.write(buf, 0, read)
+                total += read
+            }
+        }
+        return out.toString(Charsets.UTF_8.name())
     }
 
     companion object {
         private const val KEY_LAST_UPDATED = "last_updated_epoch_ms"
+        private const val MAX_REDIRECTS = 5
+        private const val MAX_RESPONSE_BYTES = 512 * 1024
         const val BACKUP_WEBTUNNEL_URL =
             "https://raw.githubusercontent.com/scriptzteam/Tor-Bridges-Collector-v2/refs/heads/main/bridges/webtunnel_tested.txt"
         private val GITHUB_BLOB_REGEX =

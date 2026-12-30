@@ -1,5 +1,6 @@
 package app.netanet.vpn.net
 
+import app.netanet.vpn.data.BridgeParser
 import app.netanet.vpn.model.Bridge
 import app.netanet.vpn.model.BridgeType
 import kotlinx.coroutines.Dispatchers
@@ -26,6 +27,9 @@ data class ProbeResult(
 object BridgeTester {
 
     suspend fun probeBridge(bridge: Bridge, timeoutMs: Int): ProbeResult = withContext(Dispatchers.IO) {
+        if (BridgeParser.isPrivateOrLoopbackHost(bridge.probeHost)) {
+            return@withContext ProbeResult(bridge.id, reachable = false, latencyMs = null, error = "blocked host")
+        }
         when (bridge.type) {
             BridgeType.WEBTUNNEL -> probeWebTunnel(bridge, timeoutMs)
             BridgeType.MEEK_LITE, BridgeType.SNOWFLAKE -> {

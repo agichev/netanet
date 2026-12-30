@@ -57,10 +57,22 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.netanet.vpn.R
 import app.netanet.vpn.data.AppLanguages
 import app.netanet.vpn.data.LanguagePack
 import app.netanet.vpn.ui.theme.NetanetColors
 import app.netanet.vpn.ui.theme.OutfitFont
+
+private const val TELEGRAM_URL = "https://t.me/netanetbaza"
+private const val BLUESKY_URL = "https://bsky.app/profile/netanet.org"
+
+private fun openHttpsUrl(ctx: android.content.Context, url: String) {
+    if (!url.startsWith("https://")) return
+    try {
+        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    } catch (_: Exception) {
+    }
+}
 
 @Composable
 fun OnboardingScreen(
@@ -68,7 +80,7 @@ fun OnboardingScreen(
 ) {
     val systemCode = remember { AppLanguages.detectSystemLanguageCode() }
     var selectedCode by remember { mutableStateOf("en") } // English by default as requested
-    var step by remember { mutableIntStateOf(0) } // 0 = language, 1 = cultural symbol + purpose
+    var step by remember { mutableIntStateOf(0) } // 0 = language, 1 = purpose, 2 = follow
     val selectedLang = remember(selectedCode) { AppLanguages.byCode(selectedCode) }
 
     Box(
@@ -86,19 +98,22 @@ fun OnboardingScreen(
             },
             label = "onboardingStep"
         ) { currentStep ->
-            if (currentStep == 0) {
-                LanguageStep(
+            when (currentStep) {
+                0 -> LanguageStep(
                     selectedCode = selectedCode,
                     systemCode = systemCode,
                     continueLabel = selectedLang.continueLabel,
                     onSelect = { selectedCode = it },
                     onContinue = { step = 1 }
                 )
-            } else {
-                PurposeStep(
+                1 -> PurposeStep(
                     lang = selectedLang,
                     onBack = { step = 0 },
-                    onConfirm = { onFinished(selectedLang.code) }
+                    onConfirm = { step = 2 }
+                )
+                else -> FollowStep(
+                    lang = selectedLang,
+                    onContinue = { onFinished(selectedLang.code) }
                 )
             }
         }
@@ -132,12 +147,7 @@ private fun LanguageStep(
             modifier = Modifier.clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                onClick = {
-                    try {
-                        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/netanetbaza")))
-                    } catch (_: Exception) {
-                    }
-                }
+                onClick = { openHttpsUrl(ctx, TELEGRAM_URL) }
             )
         )
 
@@ -272,12 +282,7 @@ private fun PurposeStep(
                 modifier = Modifier.clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClick = {
-                        try {
-                            ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/netanetbaza")))
-                        } catch (_: Exception) {
-                        }
-                    }
+                    onClick = { openHttpsUrl(ctx, TELEGRAM_URL) }
                 )
             )
 
@@ -374,6 +379,186 @@ private fun PurposeStep(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun FollowStep(
+    lang: LanguagePack,
+    onContinue: () -> Unit
+) {
+    val direction = if (lang.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+    val ctx = LocalContext.current
+
+    CompositionLocalProvider(LocalLayoutDirection provides direction) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(modifier = Modifier.height(28.dp))
+
+            Text(
+                text = "Netanet",
+                fontFamily = OutfitFont,
+                fontSize = 36.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-0.8).sp,
+                color = Color.White,
+                modifier = Modifier.clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = { openHttpsUrl(ctx, TELEGRAM_URL) }
+                )
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Scrollable middle section guarantees the Continue button stays pinned and visible
+            // on small screens and large system font/display scales.
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                0.04f to Color.Black,
+                                0.94f to Color.Black,
+                                1f to Color.Transparent
+                            ),
+                            blendMode = BlendMode.DstIn
+                        )
+                    }
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.sym_follow),
+                        contentDescription = lang.followTitle,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxWidth(0.72f)
+                            .heightIn(min = 120.dp, max = 248.dp)
+                    )
+
+                    Spacer(modifier = Modifier.height(18.dp))
+
+                    Text(
+                        text = lang.followTitle,
+                        fontFamily = OutfitFont,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = (-0.3).sp,
+                        color = Color.White,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Text(
+                        text = lang.followBody,
+                        fontSize = 14.5.sp,
+                        lineHeight = 22.sp,
+                        color = Color.White.copy(alpha = 0.68f),
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(22.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)
+                    ) {
+                        FollowLinkPill(
+                            label = lang.telegramLabel,
+                            modifier = Modifier.weight(1f),
+                            onClick = { openHttpsUrl(ctx, TELEGRAM_URL) }
+                        )
+                        FollowLinkPill(
+                            label = lang.blueskyLabel,
+                            modifier = Modifier.weight(1f),
+                            onClick = { openHttpsUrl(ctx, BLUESKY_URL) }
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 20.dp)
+                    .heightIn(min = 52.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onContinue
+                    ),
+                shape = RoundedCornerShape(999.dp),
+                color = Color.White
+            ) {
+                Box(
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = lang.continueLabel,
+                        fontFamily = OutfitFont,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = (-0.1).sp,
+                        color = Color.Black,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FollowLinkPill(
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = modifier
+            .heightIn(min = 46.dp)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick
+            ),
+        shape = RoundedCornerShape(999.dp),
+        color = Color.White.copy(alpha = 0.09f)
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = label,
+                fontFamily = OutfitFont,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color.White,
+                textAlign = TextAlign.Center,
+                maxLines = 1
+            )
         }
     }
 }

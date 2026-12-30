@@ -112,8 +112,15 @@ class NetanetVpnService : VpnService() {
             }
             lastHevLogPos = 0L
 
+            if (socksPort !in 1..65535) {
+                throw IllegalStateException("Invalid SOCKS5 port: $socksPort")
+            }
             val configFile = File(filesDir, "hev-tunnel.yaml")
             configFile.writeText(buildTunnelConfigYaml(socksPort))
+            configFile.setReadable(false, false)
+            configFile.setReadable(true, true)
+            configFile.setWritable(false, false)
+            configFile.setWritable(true, true)
 
             val started = TProxyService.TProxyStartService(configFile.absolutePath, pfd.fd)
             if (!started) {
@@ -221,12 +228,20 @@ class NetanetVpnService : VpnService() {
         try {
             if (!hevLogFile.exists()) return
             val len = hevLogFile.length()
+            if (len > 256 * 1024L) {
+                hevLogFile.writeText("")
+                lastHevLogPos = 0L
+                return
+            }
             if (len <= lastHevLogPos) return
+            val toRead = (len - lastHevLogPos).coerceAtMost(16 * 1024L).toInt()
+            val buf = ByteArray(toRead)
             hevLogFile.inputStream().use { inp ->
                 if (lastHevLogPos > 0) inp.skip(lastHevLogPos)
-                val newText = inp.bufferedReader(Charsets.UTF_8).readText()
-                lastHevLogPos = len
-                newText.lineSequence()
+                val read = inp.read(buf, 0, toRead)
+                if (read <= 0) return
+                lastHevLogPos += read
+                String(buf, 0, read, Charsets.UTF_8).lineSequence()
                     .map { it.trim() }
                     .filter { it.isNotEmpty() }
                     .take(20)

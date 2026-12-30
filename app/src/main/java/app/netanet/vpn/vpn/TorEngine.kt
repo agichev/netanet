@@ -183,6 +183,8 @@ class TorEngine(
         sb.appendLine("AvoidDiskWrites 1")
         sb.appendLine("ClientOnly 1")
         sb.appendLine("SafeLogging 1")
+        sb.appendLine("SocksPolicy accept 127.0.0.1")
+        sb.appendLine("SocksPolicy reject *")
         sb.appendLine("AutomapHostsOnResolve 1")
         sb.appendLine("VirtualAddrNetworkIPv4 10.192.0.0/10")
         sb.appendLine("CircuitBuildTimeout 20")
@@ -191,11 +193,17 @@ class TorEngine(
         sb.appendLine("ConnectionPadding 0")
         sb.appendLine("UseBridges 1")
         transportPorts.forEach { (name, port) ->
-            sb.appendLine("ClientTransportPlugin $name socks5 127.0.0.1:$port")
+            if (port in 1..65535) {
+                sb.appendLine("ClientTransportPlugin $name socks5 127.0.0.1:$port")
+            }
         }
         sb.appendLine("Bridge ${bridge.rawLine}")
 
         torrcFile.writeText(sb.toString())
+        torrcFile.setReadable(false, false)
+        torrcFile.setReadable(true, true)
+        torrcFile.setWritable(false, false)
+        torrcFile.setWritable(true, true)
         onLog("Wrote torrc for ${bridge.type.label.lowercase()} ${bridge.displayEndpoint}")
     }
 

@@ -1,0 +1,4 @@
+- Add follow page to first-run onboarding with Telegram and Bluesky links and a new hand-drawn illustration.
+- Harden bridge parsing against torrc/SETCONF injection and enforce strict host/URL validation.
+- Enforce HTTPS-only redirects and bounded downloads for mirror fetches, plus TLS-verified SOCKS5 connectivity probes.
+- Restrict Tor SocksPolicy to localhost, set owner-only permissions on runtime config files, and disable cloud/device backups.

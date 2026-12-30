@@ -8,13 +8,25 @@ class AppSettings(context: Context) {
 
     var webTunnelUrl: String
         get() = prefs.getString(KEY_WEBTUNNEL_URL, DEFAULT_WEBTUNNEL_URL).orEmpty()
-            .ifBlank { DEFAULT_WEBTUNNEL_URL }
-        set(value) = prefs.edit().putString(KEY_WEBTUNNEL_URL, value.trim()).apply()
+            .takeIf { it.startsWith("https://", ignoreCase = true) }
+            ?: DEFAULT_WEBTUNNEL_URL
+        set(value) {
+            val trimmed = value.trim()
+            if (trimmed.startsWith("https://", ignoreCase = true)) {
+                prefs.edit().putString(KEY_WEBTUNNEL_URL, trimmed).apply()
+            }
+        }
 
     var top100Url: String
         get() = prefs.getString(KEY_TOP100_URL, DEFAULT_TOP100_URL).orEmpty()
-            .ifBlank { DEFAULT_TOP100_URL }
-        set(value) = prefs.edit().putString(KEY_TOP100_URL, value.trim()).apply()
+            .takeIf { it.startsWith("https://", ignoreCase = true) }
+            ?: DEFAULT_TOP100_URL
+        set(value) {
+            val trimmed = value.trim()
+            if (trimmed.startsWith("https://", ignoreCase = true)) {
+                prefs.edit().putString(KEY_TOP100_URL, trimmed).apply()
+            }
+        }
 
     var autoRefreshOnConnect: Boolean
         get() = prefs.getBoolean(KEY_AUTO_REFRESH, true)
