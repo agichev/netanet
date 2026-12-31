@@ -13,6 +13,10 @@ There are no user accounts, no analytics, and no maintainer-operated backend ser
 - Releases: https://github.com/agichev/netanet/releases/latest
 - Security policy & threat model: [SECURITY.md](SECURITY.md) | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md)
 
+## How It Works
+
+![How Netanet works: device connects to a mirror such as Yandex Translate, then traffic routes through 3 independent Tor nodes to the open web](docs/how-it-works.jpg)
+
 ## Platforms
 
 | Platform | Client | Directory | TUN Engine | Autostart / Background |
